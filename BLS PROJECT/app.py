@@ -1,0 +1,55 @@
+# Show the BLS labor data in a Streamlit dashboard
+
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+from scripts.collect_data import BLScale, series_id, produce
+
+
+all_series = {**series_id, **produce}
+df = BLScale(series_id, produce).clean_data()
+
+st.title("U.S. Labor Market Dashboard")
+
+# Pick any series and see its history
+name = st.selectbox("Choose a series", list(all_series.values()))
+data = df[df["series_name"] == name]
+latest = data.iloc[-1]
+
+st.metric(f"Latest ({latest['date']:%b %Y})", f"{latest['value']:,}")
+st.plotly_chart(px.line(data, x="date", y="value", title=name))
+
+# One tile per sector: latest level, 12-month growth, trend line
+st.header("Employment by Sector (thousands of jobs)")
+
+sectors = [
+    "Construction", "Manufacturing", "Trade, Transportation, and Utilities",
+    "Financial Activities", "Education and Health Services",
+    "Leisure and Hospitality", "Government"
+]
+
+columns = st.columns(2)
+for i, sector in enumerate(sectors):
+    data = df[df["series_name"] == sector]
+    latest = data.iloc[-1]
+
+    year_ago = latest["date"] - pd.DateOffset(years=1)
+    old = data[data["date"] == year_ago]["value"].iloc[0]
+    growth = (latest["value"] - old) / old * 100
+
+    with columns[i % 2]:
+        st.metric(sector, f"{latest['value']:,.0f}", f"{growth:.1f}% in 12 months")
+        chart = px.line(data, x="date", y="value", height=200)
+        chart.update_layout(xaxis_title=None, yaxis_title=None)
+        st.plotly_chart(chart, key=sector)
+
+# Job openings, hires, quits, and layoffs
+st.header("Labor Demand (JOLTS, thousands)")
+jolts = ["Job Openings", "Hires", "Quits", "Layoffs and Discharges"]
+data = df[df["series_name"].isin(jolts)]
+st.plotly_chart(px.line(data, x="date", y="value", color="series_name"))
+
+# Sources
+st.header("Sources")
+st.write("U.S. Bureau of Labor Statistics Public API: https://www.bls.gov/developers/")
+st.table(pd.DataFrame(all_series.items(), columns=["Series ID", "Series"]))
