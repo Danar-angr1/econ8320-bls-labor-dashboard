@@ -5,7 +5,7 @@ import datetime
 import requests
 import numpy as np
 import pandas as pd
-import termcolor
+
 
 url = "https://api.bls.gov/publicAPI/v1/timeseries/data/"
 
