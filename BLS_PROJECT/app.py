@@ -11,6 +11,26 @@ df = BLScale(series_id, produce).clean_data()
 
 st.title("U.S. Labor Market Dashboard")
 
+st.write(
+    "Major U.S. labor market statistics from the Bureau of Labor Statistics (BLS), "
+    "organized in one place for your own analysis."
+)
+
+# Guide on the left side
+with st.sidebar:
+    st.header("About this dashboard")
+    st.write(
+        "This dashboard brings together major U.S. labor market statistics so anyone "
+        "can see the big picture and find organized data for their own analysis."
+    )
+    st.write("**What you'll find here:**")
+    st.write("- **Choose a series:** history of any series")
+    st.write("- **Job growth:** average monthly change in nonfarm employment")
+    st.write("- **Employment by sector:** latest level and 12-month growth")
+    st.write("- **Labor demand:** openings, hires, quits and layoffs")
+    st.write("- **Sources:** the BLS series ID behind every number")
+    st.caption("Updated monthly after BLS releases new data. Most series are seasonally adjusted.")
+
 # Pick any series and see its history
 name = st.selectbox(":blue[**Choose a series**]", list(all_series.values()))
 data = df[df["series_name"] == name]
@@ -21,6 +41,11 @@ st.plotly_chart(px.line(data, x="date", y="value", title=name))
 
 # Average monthly job growth
 st.header("Job Growth: Total Nonfarm Employment")
+st.write(
+    "Total nonfarm employment counts jobs on business and government payrolls, which "
+    "covers most U.S. workers. It is the main number BLS reports each month, which is "
+    "why this dashboard highlights it."
+)
 
 jobs = df[df["series_name"] == "Total Nonfarm Employment"].copy()
 jobs["change"] = jobs["value"].diff()   # change from the month before
@@ -65,6 +90,9 @@ st.plotly_chart(px.line(data, x="date", y="value", color="series_name"))
 # Sources
 st.header("Sources")
 st.write("U.S. Bureau of Labor Statistics Public API: https://www.bls.gov/developers/")
+st.write("Red = JOLTS, Gold = jobs report, Green = rates, Orange = productivity")
+
+
 # Color each source by its group
 def color_id(sid):
     if sid.startswith("JTS"):
@@ -76,6 +104,7 @@ def color_id(sid):
     if sid.startswith("PRS"):
         return "color: orange"
     return ""
+
 
 sources = pd.DataFrame(all_series.items(), columns=["Series ID", "Series"])
 st.dataframe(sources.style.map(color_id, subset=["Series ID"]))
