@@ -52,4 +52,17 @@ st.plotly_chart(px.line(data, x="date", y="value", color="series_name"))
 # Sources
 st.header("Sources")
 st.write("U.S. Bureau of Labor Statistics Public API: https://www.bls.gov/developers/")
-st.table(pd.DataFrame(all_series.items(), columns=["Series ID", "Series"]))
+# Color each source by its group
+def color_id(sid):
+    if sid.startswith("JTS"):
+        return "color: red"
+    if sid.startswith("CES"):
+        return "color: goldenrod"
+    if sid.startswith("LNS"):
+        return "color: green"
+    if sid.startswith("PRS"):
+        return "color: orange"
+    return ""
+
+sources = pd.DataFrame(all_series.items(), columns=["Series ID", "Series"])
+st.dataframe(sources.style.map(color_id, subset=["Series ID"]))
