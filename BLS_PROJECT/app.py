@@ -12,7 +12,7 @@ df = BLScale(series_id, produce).clean_data()
 st.title("U.S. Labor Market Dashboard")
 
 # Pick any series and see its history
-name = st.selectbox("Choose a series", list(all_series.values()))
+name = st.selectbox(":blue[**Choose a series**]", list(all_series.values()))
 data = df[df["series_name"] == name]
 latest = data.iloc[-1]
 
