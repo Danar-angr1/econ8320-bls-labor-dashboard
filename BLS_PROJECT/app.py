@@ -19,6 +19,19 @@ latest = data.iloc[-1]
 st.metric(f"Latest ({latest['date']:%b %Y})", f"{latest['value']:,}")
 st.plotly_chart(px.line(data, x="date", y="value", title=name))
 
+# Average monthly job growth
+st.header("Job Growth: Total Nonfarm Employment")
+
+jobs = df[df["series_name"] == "Total Nonfarm Employment"].copy()
+jobs["change"] = jobs["value"].diff()   # change from the month before
+
+col1, col2, col3 = st.columns(3)
+col1.metric("Last 3 months", f"{jobs['change'].tail(3).mean():,.0f}K per month")
+col2.metric("Last 6 months", f"{jobs['change'].tail(6).mean():,.0f}K per month")
+col3.metric("Last 12 months", f"{jobs['change'].tail(12).mean():,.0f}K per month")
+
+st.plotly_chart(px.bar(jobs.tail(12), x="date", y="change", title="Monthly job change (thousands)"))
+
 # One tile per sector: latest level, 12-month growth, trend line
 st.header("Employment by Sector (thousands of jobs)")
 
