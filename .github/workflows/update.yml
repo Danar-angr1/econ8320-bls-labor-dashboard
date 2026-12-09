@@ -2,8 +2,8 @@ name: Update BLS data
 
 on:
   schedule:
-    - cron: "0 18 12 * *"   # 12th of each month
-  workflow_dispatch:         # lets you run it by hand
+    - cron: "0 18 12 * *"   
+  workflow_dispatch:         
 
 permissions:
   contents: write
