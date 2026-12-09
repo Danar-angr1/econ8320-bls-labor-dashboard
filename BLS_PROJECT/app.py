@@ -6,8 +6,16 @@ import streamlit as st
 from scripts.collect_data import BLScale, series_id, produce
 
 
+@st.cache_data(ttl=3600, show_spinner="Loading BLS labor data...")
+def load_data(series_map: dict, produce_map: dict) -> pd.DataFrame:
+    df = BLScale(series_map, produce_map).clean_data().copy()
+    df["date"] = pd.to_datetime(df["date"])
+    return df.sort_values(["series_name", "date"]).reset_index(drop=True)
+
+
 all_series = {**series_id, **produce}
-df = BLScale(series_id, produce).clean_data()
+df = load_data(series_id, produce)
+by_series = {name: group.reset_index(drop=True) for name, group in df.groupby("series_name")}
 
 st.title("U.S. Labor Market Dashboard")
 
@@ -33,11 +41,14 @@ with st.sidebar:
 
 # Pick any series and see its history
 name = st.selectbox(":blue[**Choose a series**]", list(all_series.values()))
-data = df[df["series_name"] == name]
-latest = data.iloc[-1]
+data = by_series.get(name, pd.DataFrame())
 
-st.metric(f"Latest ({latest['date']:%b %Y})", f"{latest['value']:,}")
-st.plotly_chart(px.line(data, x="date", y="value", title=name))
+if data.empty:
+    st.warning(f"No data available for {name}.")
+else:
+    latest = data.iloc[-1]
+    st.metric(f"Latest ({latest['date']:%b %Y})", f"{latest['value']:,}")
+    st.plotly_chart(px.line(data, x="date", y="value", title=name))
 
 # Average monthly job growth
 st.header("Job Growth: Total Nonfarm Employment")
@@ -47,15 +58,18 @@ st.write(
     "why this dashboard highlights it."
 )
 
-jobs = df[df["series_name"] == "Total Nonfarm Employment"].copy()
-jobs["change"] = jobs["value"].diff()   # change from the month before
+jobs = by_series.get("Total Nonfarm Employment", pd.DataFrame()).copy()
+if jobs.empty:
+    st.warning("No data available for Total Nonfarm Employment.")
+else:
+    jobs["change"] = jobs["value"].diff()  # change from the month before
 
-col1, col2, col3 = st.columns(3)
-col1.metric("Last 3 months", f"{jobs['change'].tail(3).mean():,.0f}K per month")
-col2.metric("Last 6 months", f"{jobs['change'].tail(6).mean():,.0f}K per month")
-col3.metric("Last 12 months", f"{jobs['change'].tail(12).mean():,.0f}K per month")
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Last 3 months", f"{jobs['change'].tail(3).mean():,.0f}K per month")
+    col2.metric("Last 6 months", f"{jobs['change'].tail(6).mean():,.0f}K per month")
+    col3.metric("Last 12 months", f"{jobs['change'].tail(12).mean():,.0f}K per month")
 
-st.plotly_chart(px.bar(jobs.tail(12), x="date", y="change", title="Monthly job change (thousands)"))
+    st.plotly_chart(px.bar(jobs.tail(12), x="date", y="change", title="Monthly job change (thousands)"))
 
 # One tile per sector: latest level, 12-month growth, trend line
 st.header("Employment by Sector (thousands of jobs)")
@@ -68,15 +82,23 @@ sectors = [
 
 columns = st.columns(2)
 for i, sector in enumerate(sectors):
-    data = df[df["series_name"] == sector]
-    latest = data.iloc[-1]
-
-    year_ago = latest["date"] - pd.DateOffset(years=1)
-    old = data[data["date"] == year_ago]["value"].iloc[0]
-    growth = (latest["value"] - old) / old * 100
-
+    data = by_series.get(sector, pd.DataFrame())
     with columns[i % 2]:
-        st.metric(sector, f"{latest['value']:,.0f}", f"{growth:.1f}% in 12 months")
+        if data.empty:
+            st.warning(f"No data available for {sector}.")
+            continue
+
+        latest = data.iloc[-1]
+        year_ago = latest["date"] - pd.DateOffset(years=1)
+        prior = data[data["date"] == year_ago]
+
+        if not prior.empty:
+            old = prior["value"].iloc[0]
+            growth_delta = f"{(latest['value'] - old) / old * 100:.1f}% in 12 months"
+        else:
+            growth_delta = "N/A (no 12-mo prior)"
+
+        st.metric(sector, f"{latest['value']:,.0f}", growth_delta)
         chart = px.line(data, x="date", y="value", height=200)
         chart.update_layout(xaxis_title=None, yaxis_title=None)
         st.plotly_chart(chart, key=sector)
@@ -85,7 +107,10 @@ for i, sector in enumerate(sectors):
 st.header("Labor Demand (JOLTS, thousands)")
 jolts = ["Job Openings", "Hires", "Quits", "Layoffs and Discharges"]
 data = df[df["series_name"].isin(jolts)]
-st.plotly_chart(px.line(data, x="date", y="value", color="series_name"))
+if data.empty:
+    st.warning("No JOLTS labor demand data available.")
+else:
+    st.plotly_chart(px.line(data, x="date", y="value", color="series_name"))
 
 # Sources
 st.header("Sources")
