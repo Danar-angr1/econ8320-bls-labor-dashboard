@@ -56,7 +56,7 @@ class BLScale:
 
         request = {
             "seriesid": list(series.keys()),
-            "startyear": str(year - 2),
+            "startyear": str(year - 9),
             "endyear": str(year)
         }
 
