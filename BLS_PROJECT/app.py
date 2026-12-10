@@ -1,4 +1,4 @@
-# Show the BLS labor data in a Streamlit dashboard
+
 
 import numpy as np
 import pandas as pd
@@ -11,7 +11,7 @@ from scripts.collect_data import BLScale, series_id, produce
 all_series = {**series_id, **produce}
 df = BLScale(series_id, produce).clean_data()
 
-# Series where a LOWER number is the good direction
+
 lower_is_better = ["Unemployment Rate", "Layoffs and Discharges"]
 
 st.title("U.S. Labor Market Dashboard")
@@ -20,7 +20,7 @@ st.write(
     "organized in one place for your own analysis."
 )
 
-# Guide on the left side
+
 with st.sidebar:
     st.header("About this dashboard")
     st.write(
@@ -39,7 +39,7 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs(
     ["Overview", "Good / Bad", "Sectors", "Labor Demand", "Sources"]
 )
 
-# ---------- Tab 1: pick a series, then average job growth ----------
+
 with tab1:
     name = st.selectbox(":blue[**Choose a series**]", list(all_series.values()))
     years = st.slider("Years to show", 1, 10, 10)
@@ -59,7 +59,7 @@ with tab1:
     )
 
     jobs = df[df["series_name"] == "Total Nonfarm Employment"].copy()
-    jobs["change"] = jobs["value"].diff()   # change from the month before
+    jobs["change"] = jobs["value"].diff()   
 
     col1, col2, col3 = st.columns(3)
     col1.metric("Last 3 months", f"{jobs['change'].tail(3).mean():,.0f}K per month")
@@ -69,20 +69,20 @@ with tab1:
     st.plotly_chart(px.bar(jobs.tail(12), x="date", y="change",
                            title="Monthly job change (thousands)"))
 
-# ---------- Tab 2: good or bad ----------
+
 with tab2:
     pick = st.selectbox("Series", list(all_series.values()), key="good_bad")
 
     data = df[df["series_name"] == pick].copy()
     data["change"] = data["value"].diff()
 
-    # Green when the change moved in the good direction, red when it did not
+
     if pick in lower_is_better:
         data["color"] = np.where(data["change"] < 0, "green", "red")
     else:
         data["color"] = np.where(data["change"] > 0, "green", "red")
 
-    # Latest month's verdict
+ 
     if data["color"].iloc[-1] == "green":
         st.success("Latest month moved the good way.")
     else:
@@ -98,7 +98,7 @@ with tab2:
     st.caption("Good and bad are simple rules about direction, not official BLS labels. "
                "One month can be noise.")
 
-    # Ratios built from the JOLTS series
+  
     st.header("Worker Ratios")
     wide = df.pivot(index="date", columns="series_name", values="value")
     wide = wide.dropna(subset=["Quits", "Layoffs and Discharges", "Hires", "Job Openings"])
@@ -108,7 +108,7 @@ with tab2:
     })
     st.line_chart(ratios)
 
-    # Which series move together (correlation matrix)
+  
     st.header("Which Series Move Together?")
     monthly = wide[["Total Nonfarm Employment", "Unemployment Rate",
                     "Labor Force Participation Rate", "Average Hourly Earnings",
@@ -118,7 +118,7 @@ with tab2:
                               zmin=-1, zmax=1))
     st.caption("Based on monthly percent changes. A strong link doesn't mean one causes the other.")
 
-# ---------- Tab 3: sectors ----------
+
 with tab3:
     st.header("Employment by Sector (thousands of jobs)")
 
@@ -143,20 +143,20 @@ with tab3:
             chart.update_layout(xaxis_title=None, yaxis_title=None)
             st.plotly_chart(chart, key=sector)
 
-# ---------- Tab 4: job openings, hires, quits, layoffs ----------
+
 with tab4:
     st.header("Labor Demand (JOLTS, thousands)")
     jolts = ["Job Openings", "Hires", "Quits", "Layoffs and Discharges"]
     data = df[df["series_name"].isin(jolts)]
     st.plotly_chart(px.line(data, x="date", y="value", color="series_name"))
 
-# ---------- Tab 5: sources ----------
+
 with tab5:
     st.header("Sources")
     st.write("U.S. Bureau of Labor Statistics Public API: https://www.bls.gov/developers/")
     st.write("Red = JOLTS, Gold = jobs report, Green = rates, Orange = productivity")
 
-    # Color each source by its group
+    
     def color_id(sid):
         if sid.startswith("JTS"):
             return "color: red"
@@ -172,9 +172,3 @@ with tab5:
     st.dataframe(sources.style.map(color_id, subset=["Series ID"]))
 
 
-# lets create a interatice graph with the series graph
-#% we are in bad % we are good
-#lets link to investment
-# start with df. series import plotly.graph_objects as go
-#import pandas as pd
-#df ( load series) st.tabs(write, (historical ratio, if market value employment or market was in this cas there was this percent of investment or jobs what do you think makes most senses combined. 
