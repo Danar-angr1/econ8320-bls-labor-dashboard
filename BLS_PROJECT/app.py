@@ -92,7 +92,7 @@ with tab1:
     st.metric(f"Latest ({latest['date']:%b %Y})", f"{latest['value']:,}")
     overview_fig = px.line(data, x="date", y="value", title=name)
     add_date_controls(overview_fig)
-    st.plotly_chart(overview_fig, use_container_width=True)
+    st.plotly_chart(overview_fig, width="stretch")
 
     st.header("Job Growth: Total Nonfarm Employment")
     st.write(
@@ -111,7 +111,7 @@ with tab1:
 
     st.plotly_chart(
         px.bar(jobs.tail(12), x="date", y="change", title="Monthly job change (thousands)"),
-        use_container_width=True,
+        width="stretch",
     )
 
 with tab2:
@@ -150,8 +150,11 @@ with tab2:
         )
     )
     add_date_controls(fig)
+    fig.update_layout(showlegend=False, margin=dict(l=10, r=10, t=30, b=10))
+    fig.update_yaxes(automargin=True)
 
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
+    st.write("**Green dot** = moved the favorable way. **Red dot** = moved the unfavorable way.")
     styled_caption(
         "Each series is a complex formulation of data. Whether rises and drops are good or bad "
         "is left to the reader—these are simple directional rules, not official BLS labels. "
@@ -188,7 +191,7 @@ with tab2:
     corr = monthly.reindex(full_months).pct_change(fill_method=None).corr().round(2)
     st.plotly_chart(
         px.imshow(corr, text_auto=True, color_continuous_scale="RdBu", zmin=-1, zmax=1),
-        use_container_width=True,
+        width="stretch",
     )
     styled_caption(
         "Based on monthly percent changes. A strong link doesn't mean one causes the other.",
@@ -222,18 +225,33 @@ with tab3:
             st.metric(sector, f"{latest['value']:,.0f}", f"{growth:.1f}% in 12 months")
             chart = px.line(data, x="date", y="value", height=200)
             chart.update_layout(xaxis_title=None, yaxis_title=None)
-            st.plotly_chart(chart, key=sector, use_container_width=True)
+            st.plotly_chart(chart, key=sector, width="stretch")
 
 with tab4:
     st.header("Labor Demand (JOLTS, thousands)")
     jolts = ["Job Openings", "Hires", "Quits", "Layoffs and Discharges"]
     data = df[df["series_name"].isin(jolts)].sort_values("date")
-    st.plotly_chart(
-        px.line(data, x="date", y="value", color="series_name"),
-        use_container_width=True,
+    jolts_fig = px.line(data, x="date", y="value", color="series_name")
+    jolts_fig.update_layout(
+        legend=dict(orientation="h", y=-0.2, title_text=""),
+        margin=dict(l=10, r=10, t=30, b=10),
     )
+    jolts_fig.update_yaxes(automargin=True)
+    st.plotly_chart(jolts_fig, width="stretch")
 
 with tab5:
     st.header("Sources")
-    st.write("U.S. Bureau of Labor Statistics Public API: https://bls.gov")
-    st.write("Red = JOLTS, Gold = jobs report, Green = rates, Orange = productivity")
+    st.write("All data comes from the U.S. Bureau of Labor Statistics (BLS) Public API: https://www.bls.gov/developers/")
+
+    def group_of(sid):
+        if sid.startswith("JTS"):
+            return "JOLTS"
+        if sid.startswith("CES"):
+            return "Jobs report"
+        if sid.startswith("LNS"):
+            return "Rates"
+        return "Productivity"
+
+    sources = pd.DataFrame({"Series": list(all_series.values()), "Series ID": list(all_series.keys())})
+    sources["Group"] = sources["Series ID"].map(group_of)
+    st.table(sources.set_index("Series"))
