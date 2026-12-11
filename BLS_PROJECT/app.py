@@ -146,7 +146,7 @@ with tab2:
             y=data["value"],
             mode="markers",
             marker=dict(color=data["color"], size=8),
-            name="Green = favorable move, Red = unfavorable move",
+            name= "Red = unfavorable move, Green = favorable move",
         )
     )
     add_date_controls(fig)
