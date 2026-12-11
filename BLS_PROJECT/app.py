@@ -10,6 +10,21 @@ st.set_page_config(page_title="U.S. Labor Market Dashboard", layout="wide")
 all_series = {**series_id, **produce}
 lower_is_better = ["Unemployment Rate", "Layoffs and Discharges"]
 
+# Consistent caption colors
+CAPTION_COLORS = {
+    "lightblue": "#ADD8E6",
+    "lightyellow": "#FFF59D",
+    "gray": "#B0B3B8",
+}
+
+
+def styled_caption(text: str, color: str = "lightblue") -> None:
+    hex_color = CAPTION_COLORS.get(color, color)
+    st.caption(
+        f'<span style="color: {hex_color}; font-size: 20px; font-weight: bold;">{text}</span>',
+        unsafe_allow_html=True,
+    )
+
 
 @st.cache_data
 def load_data() -> pd.DataFrame:
@@ -57,8 +72,9 @@ with st.sidebar:
     st.write("- **Sectors:** latest level and 12-month growth for each sector")
     st.write("- **Labor Demand:** openings, hires, quits and layoffs")
     st.write("- **Sources:** the BLS series ID behind every number")
-    st.caption(
-        "Updated monthly after BLS releases new data. Most series are seasonally adjusted."
+    styled_caption(
+        "Updated monthly after BLS releases new data. Most series are seasonally adjusted.",
+        color="gray",
     )
 
 tab1, tab2, tab3, tab4, tab5 = st.tabs(
@@ -136,14 +152,12 @@ with tab2:
     add_date_controls(fig)
 
     st.plotly_chart(fig, use_container_width=True)
-    st.caption(
-        '<span style="color: lightblue; font-size: 22px; font-weight: bold;">'
+    styled_caption(
         "Each series is a complex formulation of data. Whether rises and drops are good or bad "
         "is left to the reader—these are simple directional rules, not official BLS labels. "
-        "One month can be a short-term drop or rise, so the focus here is gathering a historical picture."
-        "</span>",
-        unsafe_allow_html=True,
-)
+        "One month can be a short-term drop or rise, so the focus here is gathering a historical picture.",
+        color="lightblue",
+    )
 
     st.header("Worker Ratios")
     wide = df.pivot(index="date", columns="series_name", values="value").sort_index()
@@ -167,6 +181,8 @@ with tab2:
         "Quits",
         "Layoffs and Discharges",
     ]
+    styled_caption("Included series: " + ", ".join(monthly_cols), color="lightyellow")
+
     monthly = wide[monthly_cols].dropna()
     full_months = pd.date_range(monthly.index.min(), monthly.index.max(), freq="MS")
     corr = monthly.reindex(full_months).pct_change(fill_method=None).corr().round(2)
@@ -174,7 +190,10 @@ with tab2:
         px.imshow(corr, text_auto=True, color_continuous_scale="RdBu", zmin=-1, zmax=1),
         use_container_width=True,
     )
-    st.caption("Based on monthly percent changes. A strong link doesn't mean one causes the other.")
+    styled_caption(
+        "Based on monthly percent changes. A strong link doesn't mean one causes the other.",
+        color="gray",
+    )
 
 with tab3:
     st.header("Employment by Sector (thousands of jobs)")
@@ -216,19 +235,5 @@ with tab4:
 
 with tab5:
     st.header("Sources")
-    st.write("U.S. Bureau of Labor Statistics Public API: https://www.bls.gov/developers/")
+    st.write("U.S. Bureau of Labor Statistics Public API: https://bls.gov")
     st.write("Red = JOLTS, Gold = jobs report, Green = rates, Orange = productivity")
-
-    def color_id(sid: str) -> str:
-        if sid.startswith("JTS"):
-            return "color: red"
-        if sid.startswith("CES"):
-            return "color: goldenrod"
-        if sid.startswith("LNS"):
-            return "color: green"
-        if sid.startswith("PRS"):
-            return "color: orange"
-        return ""
-
-    sources = pd.DataFrame(all_series.items(), columns=["Series ID", "Series"])
-    st.dataframe(sources.style.map(color_id, subset=["Series ID"]), use_container_width=True)
