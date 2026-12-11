@@ -1,4 +1,4 @@
-# Collect labor data from the BLS Public API and save it to a CSV file
+
 
 import os
 import datetime
@@ -37,8 +37,8 @@ produce = {
 class BLScale:
 
     def __init__(self, core, produce, file_path=None):
-        self.core = core          # Monthly jobs series
-        self.produce = produce    # Quarterly productivity series
+        self.core = core         
+        self.produce = produce    
 
         files = os.path.join(
             os.path.dirname(os.path.abspath(__file__)),
@@ -49,8 +49,8 @@ class BLScale:
         self.file_path = file_path or os.path.join(files, "bls_data.csv")
 
     def acquire_data(self):
-        # Ask BLS for the data and add it to the saved CSV file
-        series = {**self.core, **self.produce}  # Combine both groups
+        
+        series = {**self.core, **self.produce}  
 
         year = datetime.date.today().year
 
@@ -62,7 +62,7 @@ class BLScale:
 
         address = url
         key = os.environ.get("BLS_API_KEY")
-        if key:  # Use version 2 when a key is available
+        if key:  
             request["registrationkey"] = key
             address = url.replace("v1", "v2")
 
@@ -78,11 +78,11 @@ class BLScale:
         for item in result["Results"]["series"]:
             for point in item["data"]:
                 period = point["period"]
-                if period in quarters:                            # quarterly
+                if period in quarters:                           
                     month = quarters[period]
-                elif period.startswith("M") and period != "M13":  # monthly
+                elif period.startswith("M") and period != "M13": 
                     month = period[1:]
-                else:                                             # yearly average
+                else:                                             
                     continue
                 rows.append({
                     "date": f"{point['year']}-{month}-01",
@@ -96,9 +96,9 @@ class BLScale:
 
         new_data = pd.DataFrame(rows)
         new_data["value"] = pd.to_numeric(new_data["value"], errors="coerce")
-        new_data = new_data.dropna(subset=["value"])  # Skip months with no value
+        new_data = new_data.dropna(subset=["value"])  
 
-        # Add to the old data, keeping the newest number when BLS revises it
+        
         if os.path.exists(self.file_path):
             new_data = pd.concat([pd.read_csv(self.file_path), new_data])
 
@@ -109,12 +109,12 @@ class BLScale:
         print("Saved", len(new_data), "rows")
 
     def receive_data(self):
-        # Read the saved CSV file
+      
         df = pd.read_csv(self.file_path, parse_dates=["date"])
         return df
 
     def clean_data(self):
-        # Make values numeric, drop missing months, sort
+       
         df = self.receive_data()
         df["value"] = pd.to_numeric(df["value"], errors="coerce")
         df = df.dropna(subset=["value"])
@@ -122,14 +122,14 @@ class BLScale:
         return df
 
     def range(self, name):
-        # Slope of the trend line (change per month) and if it is between 0 and 1
+       
         df = self.clean_data()
         values = df[df["series_name"] == name]["value"].values
         slope, intercept = np.polyfit(np.arange(len(values)), values, 1)
         return slope, 0 < slope < 1
 
     def regression(self, y_name, x_name):
-        # Regress one series (y) on another (x) using months they share
+        
         df = self.clean_data()
         wide = df.pivot(index="date", columns="series_name", values="value")
         wide = wide[[y_name, x_name]].dropna()
