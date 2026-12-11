@@ -12,8 +12,8 @@ lower_is_better = ["Unemployment Rate", "Layoffs and Discharges"]
 
 CAPTION_COLORS = {
     "lightblue": "#ADD8E6",
-    "darkyellow": "#B87500",
-    "gray": "#A65E00",
+    "darkyellow": "#A65E00",
+    "gray": "#B0B388",
 }
 
 
