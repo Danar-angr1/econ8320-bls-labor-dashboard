@@ -183,7 +183,7 @@ with tab2:
         "Quits",
         "Layoffs and Discharges",
     ]
-    styled_caption("Included series: " + ", ".join(monthly_cols), color="lightyellow")
+    styled_caption("Included series: " + ", ".join(monthly_cols), color="#C17A00")
 
     monthly = wide[monthly_cols].dropna()
     full_months = pd.date_range(monthly.index.min(), monthly.index.max(), freq="MS")
