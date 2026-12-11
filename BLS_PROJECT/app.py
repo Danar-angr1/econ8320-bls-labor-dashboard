@@ -137,10 +137,13 @@ with tab2:
 
     st.plotly_chart(fig, use_container_width=True)
     st.caption(
+        '<span style="color: lightblue; font-size: 22px; font-weight: bold;">'
         "Each series is a complex formulation of data. Whether rises and drops are good or bad "
         "is left to the reader—these are simple directional rules, not official BLS labels. "
         "One month can be a short-term drop or rise, so the focus here is gathering a historical picture."
-    )
+        "</span>",
+        unsafe_allow_html=True,
+)
 
     st.header("Worker Ratios")
     wide = df.pivot(index="date", columns="series_name", values="value").sort_index()
