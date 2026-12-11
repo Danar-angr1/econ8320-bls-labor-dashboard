@@ -10,11 +10,10 @@ st.set_page_config(page_title="U.S. Labor Market Dashboard", layout="wide")
 all_series = {**series_id, **produce}
 lower_is_better = ["Unemployment Rate", "Layoffs and Discharges"]
 
-# Consistent caption colors
 CAPTION_COLORS = {
     "lightblue": "#ADD8E6",
-    "darkyellow": "#F59E0B",
-    "gray": "#B0B3B8",
+    "darkyellow": "#B87500",
+    "gray": "#A65E00",
 }
 
 
