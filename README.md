@@ -102,6 +102,4 @@ Python (with a lot of weight on pandas), NumPy, Requests, Streamlit, Plotly, the
 
 U.S. Bureau of Labor Statistics, Public Data API: https://www.bls.gov/developers/
 
-## Source
 
-U.S. Bureau of Labor Statistics, Public Data API: https://www.bls.gov/developers/
