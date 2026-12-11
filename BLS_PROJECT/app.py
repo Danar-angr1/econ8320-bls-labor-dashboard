@@ -18,6 +18,25 @@ def load_data() -> pd.DataFrame:
     return df.sort_values(["series_id", "date"]).reset_index(drop=True)
 
 
+def add_date_controls(fig: go.Figure) -> go.Figure:
+    fig.update_layout(
+        xaxis=dict(
+            rangeselector=dict(
+                buttons=[
+                    dict(count=1, label="1m", step="month", stepmode="backward"),
+                    dict(count=6, label="6m", step="month", stepmode="backward"),
+                    dict(count=1, label="YTD", step="year", stepmode="todate"),
+                    dict(count=1, label="1y", step="year", stepmode="backward"),
+                    dict(step="all"),
+                ]
+            ),
+            rangeslider=dict(visible=True),
+            type="date",
+        )
+    )
+    return fig
+
+
 df = load_data()
 
 st.title("U.S. Labor Market Dashboard")
@@ -55,7 +74,9 @@ with tab1:
     data = data[data["date"] >= latest["date"] - pd.DateOffset(years=years)]
 
     st.metric(f"Latest ({latest['date']:%b %Y})", f"{latest['value']:,}")
-    st.plotly_chart(px.line(data, x="date", y="value", title=name), use_container_width=True)
+    overview_fig = px.line(data, x="date", y="value", title=name)
+    add_date_controls(overview_fig)
+    st.plotly_chart(overview_fig, use_container_width=True)
 
     st.header("Job Growth: Total Nonfarm Employment")
     st.write(
@@ -112,21 +133,7 @@ with tab2:
             name="Green = favorable move, Red = unfavorable move",
         )
     )
-    fig.update_layout(
-        xaxis=dict(
-            rangeselector=dict(
-                buttons=[
-                    dict(count=1, label="1m", step="month", stepmode="backward"),
-                    dict(count=6, label="6m", step="month", stepmode="backward"),
-                    dict(count=1, label="YTD", step="year", stepmode="todate"),
-                    dict(count=1, label="1y", step="year", stepmode="backward"),
-                    dict(step="all"),
-                ]
-            ),
-            rangeslider=dict(visible=True),
-            type="date",
-        )
-    )
+    add_date_controls(fig)
 
     st.plotly_chart(fig, use_container_width=True)
     st.caption(
